@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Plano de Saúde — Grupo Caju | Corretora Amor à Vida</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue-dark:  #0F2C5E;
+    --blue-mid:   #1A4A8A;
+    --blue:       #2563C0;
+    --blue-light: #3B82D4;
+    --blue-pale:  #EEF4FF;
+    --blue-bd:    rgba(37,99,192,0.18);
+    --bronze-c:   #B06A35;
+    --bradesco:   #C8102E;
+    --bradesco-bg:#FDECEE;
+    --unimed:     #00995D;
+    --unimed-bg:  #E6F7EF;
+    --white:      #FFFFFF;
+    --bg:         #F4F7FC;
+    --text-dark:  #0F1E3C;
+    --text-mid:   #3A4A6A;
+    --text-light: #7A8AAA;
+    --border:     #DDE5F4;
+    --shadow:     0 4px 28px rgba(15,44,94,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'Inter', sans-serif; min-height: 100vh; color: var(--text-dark); }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--blue-dark); height: 66px; padding: 0 32px;
+    display: flex; align-items: center; justify-content: center;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 16px rgba(15,44,94,0.25);
+  }
+  .topbar img { height: 38px; object-fit: contain; filter: brightness(0) invert(1); }
+  .topbar-fallback { display: none; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 20px; color: white; }
+
+  .page-wrap { max-width: 860px; margin: 0 auto; padding: 44px 20px 90px; }
+
+  /* HEADER */
+  .header { text-align: center; margin-bottom: 40px; animation: fadeDown 0.6s ease both; }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--blue); background: var(--blue-pale);
+    border: 1px solid var(--blue-bd);
+    padding: 6px 16px; border-radius: 100px; margin-bottom: 18px;
+  }
+  .header h1 { font-family: 'Nunito', sans-serif; font-size: clamp(26px,5vw,42px); font-weight: 900; color: var(--text-dark); line-height: 1.15; margin-bottom: 10px; }
+  .header h1 span { color: var(--blue); }
+  .header p { color: var(--text-light); font-size: 15px; }
+
+  /* STEPS NAV */
+  .steps-nav { display: flex; align-items: flex-start; justify-content: center; margin-bottom: 32px; animation: fadeDown 0.6s 0.1s ease both; }
+  .step-item { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; min-width: 80px; }
+  .step-item:not(:last-child)::after { content: ''; position: absolute; top: 18px; left: calc(50% + 20px); width: calc(100% - 8px); height: 2px; background: var(--border); transition: background 0.4s; }
+  .step-item.done:not(:last-child)::after { background: var(--blue); }
+  .step-dot { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 800; color: var(--text-light); background: white; transition: all 0.3s; position: relative; z-index: 1; }
+  .step-item.active .step-dot { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 4px rgba(37,99,192,0.12); }
+  .step-item.done .step-dot { border-color: var(--blue); background: var(--blue); color: white; }
+  .step-label { font-size: 11px; font-weight: 600; color: var(--text-light); text-align: center; white-space: nowrap; transition: color 0.3s; }
+  .step-item.active .step-label, .step-item.done .step-label { color: var(--blue); }
+
+  /* CARD */
+  .card { background: white; border-radius: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; animation: fadeUp 0.45s ease both; }
+  .card-header { background: linear-gradient(135deg, var(--blue-dark), var(--blue-mid)); padding: 24px 32px; display: flex; align-items: center; gap: 14px; }
+  .card-icon { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .card-header-text h2 { font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 800; color: white; }
+  .card-header-text p { font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 2px; }
+  .card-body { padding: 32px; }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-mid); }
+  input[type="text"], select {
+    padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+    font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text-dark);
+    background: #FAFBFE; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none; -webkit-appearance: none; width: 100%;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%233A4A6A' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+  input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,192,0.12); background: white; }
+  .field-error { font-size: 12px; color: #D93025; margin-top: 2px; display: none; }
+  .field-group.has-error input, .field-group.has-error select { border-color: #D93025; }
+  .field-group.has-error .field-error { display: block; }
+
+  /* PLAN CARDS */
+  .plans-intro { margin-bottom: 22px; }
+  .plans-intro h3 { font-family: 'Nunito', sans-serif; font-size: 16px; font-weight: 800; color: var(--text-dark); margin-bottom: 4px; }
+  .plans-intro p { font-size: 13px; color: var(--text-light); }
+  .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px; }
+
+  .plan-card { border: 2px solid var(--border); border-radius: 18px; padding: 22px 18px; background: #FAFBFE; position: relative; transition: all 0.22s; }
+  .plan-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .bronze-card   { border-color: rgba(176,106,53,0.35); background: #FFF8F3; }
+  .bradesco-card { border-color: rgba(200,16,46,0.30);  background: var(--bradesco-bg); }
+  .unimed-card   { border-color: rgba(0,153,93,0.30);   background: var(--unimed-bg); }
+
+  .plan-tier-badge { font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; border-radius: 100px; display: inline-block; margin-bottom: 10px; }
+  .bronze-badge   { background: rgba(176,106,53,0.10); color: var(--bronze-c); }
+  .bradesco-badge { background: rgba(200,16,46,0.10);  color: var(--bradesco); }
+  .unimed-badge   { background: rgba(0,153,93,0.12);   color: var(--unimed); }
+
+  .plan-card h4 { font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800; color: var(--text-dark); margin-bottom: 6px; }
+  .plan-price { font-family: 'Nunito', sans-serif; font-size: 24px; font-weight: 900; color: var(--text-dark); margin-bottom: 2px; }
+  .plan-price-label { font-size: 11px; color: var(--text-light); }
+  .plan-coverage { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-light); display: flex; align-items: center; gap: 5px; }
+
+  /* REDE CREDENCIADA */
+  .rede-section { margin-top: 24px; }
+  .rede-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 13px 18px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--blue-pale); font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; color: var(--blue); user-select: none; transition: background 0.2s; }
+  .rede-toggle:hover { background: #deeaff; }
+  .rede-content { display: none; margin-top: 12px; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .rede-filters { padding: 14px 16px; background: #F7F9FD; border-bottom: 1px solid var(--border); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .rede-filters span { font-size: 13px; font-weight: 600; color: var(--text-mid); }
+  .rede-filters select { padding: 7px 32px 7px 10px; font-size: 13px; border-radius: 8px; flex: 1; min-width: 140px; max-width: 220px; }
+  .rede-table-wrap { overflow-x: auto; max-height: 300px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { position: sticky; top: 0; z-index: 2; }
+  thead th { background: var(--blue-dark); color: white; padding: 10px 14px; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.05em; text-align: left; white-space: nowrap; }
+  thead th.center { text-align: center; }
+  tbody tr { border-bottom: 1px solid #EEF2FA; transition: background 0.15s; }
+  tbody tr:hover { background: #F4F7FF; }
+  tbody td { padding: 9px 14px; color: var(--text-dark); }
+  tbody td.center { text-align: center; }
+  .check-yes { color: #1A8A4A; font-size: 16px; }
+  .check-no  { color: #ccc; font-size: 14px; }
+
+  /* DEPENDENTES */
+  .dep-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .choice-btn { padding: 18px; border: 2px solid var(--border); border-radius: 14px; cursor: pointer; text-align: center; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; color: var(--text-mid); background: #FAFBFE; transition: all 0.2s; }
+  .choice-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .choice-btn.active { border-color: var(--blue); background: var(--blue-pale); color: var(--blue); }
+  .choice-btn .choice-icon { font-size: 24px; margin-bottom: 8px; }
+  .section-divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  .dependents-list { display: flex; flex-direction: column; gap: 14px; }
+  .dependent-item { background: #F7F9FD; border: 1.5px solid var(--border); border-radius: 14px; padding: 18px; animation: fadeUp 0.3s ease both; }
+  .dependent-item h5 { font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 800; color: var(--text-mid); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .btn-remove { background: rgba(217,48,37,0.07); border: 1px solid rgba(217,48,37,0.15); color: #C04040; border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; }
+  .btn-remove:hover { background: rgba(217,48,37,0.13); }
+  .dep-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dep-price-display { margin-top: 12px; background: white; border: 1px solid var(--border); border-radius: 10px; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .btn-add-dep { display: flex; align-items: center; gap: 8px; padding: 13px 20px; border: 2px dashed rgba(37,99,192,0.28); border-radius: 12px; background: transparent; color: var(--blue); font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; width: 100%; justify-content: center; transition: all 0.2s; margin-top: 8px; }
+  .btn-add-dep:hover { background: var(--blue-pale); border-color: var(--blue); }
+
+  /* BUTTONS */
+  .btn-row { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; gap: 10px; }
+  .btn-back { padding: 11px 22px; border: 1.5px solid var(--border); border-radius: 10px; background: white; color: var(--text-mid); font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .btn-back:hover { border-color: var(--blue); color: var(--blue); }
+  .btn-next { padding: 13px 30px; border: none; border-radius: 10px; background: linear-gradient(135deg, var(--blue), var(--blue-light)); color: white; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 800; cursor: pointer; transition: all 0.22s; box-shadow: 0 4px 14px rgba(37,99,192,0.3); }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(37,99,192,0.38); }
+  .btn-next:disabled { opacity: 0.38; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* SUMMARY */
+  .success-wrap { text-align: center; padding: 10px 0 6px; }
+  .success-icon { width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), var(--blue-light)); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 34px; box-shadow: 0 8px 28px rgba(37,99,192,0.32); animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .success-wrap h2 { font-family: 'Nunito', sans-serif; font-size: 24px; font-weight: 900; color: var(--text-dark); margin-bottom: 8px; }
+  .success-wrap > p { color: var(--text-light); font-size: 14px; margin-bottom: 24px; }
+  .summary-box { background: #F4F7FC; border: 1.5px solid #D4DFF0; border-radius: 14px; padding: 22px; text-align: left; margin-bottom: 20px; }
+  .summary-box h4 { font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--blue-mid); margin-bottom: 14px; }
+  .summary-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #DDE5F4; font-size: 14px; gap: 12px; }
+  .summary-row:last-child { border-bottom: none; }
+  .s-label { color: var(--text-light); }
+  .s-value { font-weight: 600; color: var(--text-dark); text-align: right; }
+  .btn-restart { padding: 12px 26px; border: 1.5px solid var(--blue); border-radius: 10px; background: transparent; color: var(--blue); font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .btn-restart:hover { background: var(--blue-pale); }
+
+  /* SEND STATES */
+  .sending-state { display: none; align-items: center; justify-content: center; gap: 10px; color: var(--text-light); font-size: 14px; margin-bottom: 16px; }
+  .sending-state.show { display: flex; }
+  .saved-badge { display: none; align-items: center; gap: 8px; background: #EEF4FF; border: 1px solid rgba(37,99,192,0.22); border-radius: 100px; padding: 7px 18px; font-size: 13px; font-weight: 600; color: var(--blue); margin-bottom: 18px; justify-content: center; }
+  .saved-badge.show { display: inline-flex; }
+  .error-state { display: none; background: #FFF3F3; border: 1.5px solid #F5B8B8; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #C04040; text-align: left; }
+  .error-state.show { display: block; }
+  .spinner { width: 18px; height: 18px; border: 2px solid rgba(37,99,192,0.18); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+
+  .hidden { display: none !important; }
+
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-14px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(12px)}  to{opacity:1;transform:translateY(0)} }
+  @keyframes popIn    { from{opacity:0;transform:scale(0.5)}        to{opacity:1;transform:scale(1)} }
+  @keyframes spin     { to{transform:rotate(360deg)} }
+
+  @media (max-width: 600px) {
+    .card-body { padding: 22px 18px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid .full { grid-column: 1; }
+    .plans-grid { grid-template-columns: 1fr; }
+    .dep-grid-2 { grid-template-columns: 1fr; }
+    .dep-choice { grid-template-columns: 1fr 1fr; }
+    .step-item { min-width: 64px; }
+    .step-label { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <img src="https://corretoraamoravida.com.br/wp-content/uploads/2023/04/logo-amor-a-vida.svg"
+       alt="Amor à Vida"
+       style="height:38px;object-fit:contain;filter:brightness(0) invert(1);"
+       onerror="this.style.display='none';document.getElementById('tb-fb').style.display='block'"/>
+  <span id="tb-fb" class="topbar-fallback">💙 Amor à Vida</span>
+</div>
+
+<!-- FAIXA PARCERIA -->
+<div style="background:white;border-bottom:2px solid #DDE5F4;padding:10px 32px;display:flex;align-items:center;justify-content:center;gap:14px;">
+  <span style="font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AAA;">Em parceria com</span>
+  <span style="font-family:'Nunito',sans-serif;font-size:18px;font-weight:900;color:#0F2C5E;">Grupo Caju</span>
+</div>
+
+<div class="page-wrap">
+  <div class="header">
+    <div class="header-badge">💙 Corretora Amor à Vida</div>
+    <h1>Simulador de <span>Plano de Saúde</span></h1>
+    <p>Grupo Caju — compare Amil, Bradesco e Seguros Unimed por faixa etária</p>
+    <div style="margin-top:16px;display:inline-flex;align-items:center;gap:8px;background:#FFF8EC;border:1.5px solid #F0C040;border-radius:10px;padding:10px 18px;font-size:13px;color:#8A6000;font-weight:600;">
+      ⚠️ Os valores apresentados podem sofrer alterações sem aviso prévio.
+    </div>
+  </div>
+
+  <div class="steps-nav">
+    <div class="step-item active" id="step-nav-1"><div class="step-dot">1</div><div class="step-label">Seus dados</div></div>
+    <div class="step-item" id="step-nav-2"><div class="step-dot">2</div><div class="step-label">Plano</div></div>
+    <div class="step-item" id="step-nav-3"><div class="step-dot">3</div><div class="step-label">Dependentes</div></div>
+    <div class="step-item" id="step-nav-4"><div class="step-dot">✓</div><div class="step-label">Resumo</div></div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="card" id="step1">
+    <div class="card-header">
+      <div class="card-icon">👤</div>
+      <div class="card-header-text">
+        <h2>Informações Básicas</h2>
+        <p>Preencha seus dados para personalizar a simulação</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field-group full" id="fg-nome">
+          <label>Nome completo</label>
+          <input type="text" id="nome" placeholder="Seu nome completo"/>
+          <span class="field-error">Por favor, informe seu nome.</span>
+        </div>
+        <div class="field-group full" id="fg-faixa">
+          <label>Faixa etária</label>
+          <select id="faixa">
+            <option value="">Selecione sua faixa etária</option>
+            <option value="0 a 18">0 a 18 anos</option>
+            <option value="19 a 23">19 a 23 anos</option>
+            <option value="24 a 28">24 a 28 anos</option>
+            <option value="29 a 33">29 a 33 anos</option>
+            <option value="34 a 38">34 a 38 anos</option>
+            <option value="39 a 43">39 a 43 anos</option>
+            <option value="44 a 48">44 a 48 anos</option>
+            <option value="49 a 53">49 a 53 anos</option>
+            <option value="54 a 58">54 a 58 anos</option>
+            <option value="59+">59 anos ou mais</option>
+          </select>
+          <span class="field-error">Selecione sua faixa etária.</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <div></div>
+        <button class="btn-next" onclick="goToStep2()">Continuar →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card hidden" id="step2">
+    <div class="card-header">
+      <div class="card-icon">🛡️</div>
+      <div class="card-header-text">
+        <h2>Compare as Opções</h2>
+        <p>Veja o valor das 3 opções por faixa etária — valor cheio</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="plans-intro">
+        <h3 id="plansTitle">Opções disponíveis</h3>
+        <p>Veja abaixo o valor das 3 opções, a rede credenciada e a coparticipação de cada uma.</p>
+      </div>
+      <div class="plans-grid" id="plansGrid"></div>
+
+      <!-- REDE CREDENCIADA -->
+      <div class="rede-section hidden" id="redeSection">
+        <div class="rede-toggle" id="redeToggle" onclick="toggleRede()">
+          🏥 <span>Ver rede credenciada das opções</span>
+          <span id="redeArrow" style="margin-left:auto;transition:transform 0.3s;">▼</span>
+        </div>
+        <div class="rede-content" id="redeContent">
+          <div class="rede-filters">
+            <span>Filtrar por região:</span>
+            <select id="filtroRegiao" onchange="renderRede()">
+              <option value="">Todas as regiões</option>
+            </select>
+          </div>
+          <div class="rede-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hospital / Laboratório</th>
+                  <th class="center">Amil<br><small style="font-weight:400;opacity:.75">Bronze DF</small></th>
+                  <th class="center">Bradesco<br><small style="font-weight:400;opacity:.75">Efetivo Plus</small></th>
+                  <th class="center">Unimed<br><small style="font-weight:400;opacity:.75">Essencial DF</small></th>
+                </tr>
+              </thead>
+              <tbody id="redeTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- COPARTICIPAÇÃO AUTO -->
+      <div class="copart-auto" id="copartAuto" style="margin-top:20px;border-radius:14px;overflow:hidden;display:none;"></div>
+
+      <div class="btn-row">
+        <button class="btn-back" onclick="goBack(1)">← Voltar</button>
+        <button class="btn-next" id="btnStep2Next" onclick="goToStep3()" disabled>Continuar →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card hidden" id="step3">
+    <div class="card-header">
+      <div class="card-icon">👨‍👩‍👧</div>
+      <div class="card-header-text">
+        <h2>Dependentes</h2>
+        <p>Deseja incluir dependentes no plano?</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="dep-choice">
+        <div class="choice-btn" id="depYes" onclick="setDepChoice(true)">
+          <div class="choice-icon">✅</div>
+          Sim, quero adicionar dependentes
+        </div>
+        <div class="choice-btn" id="depNo" onclick="setDepChoice(false)">
+          <div class="choice-icon">❌</div>
+          Não, continuar sem dependentes
+        </div>
+      </div>
+      <div id="depSection" class="hidden">
+        <hr class="section-divider">
+        <div class="dependents-list" id="dependentsList"></div>
+        <button class="btn-add-dep" onclick="addDependent()">+ Adicionar dependente</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-back" onclick="goBack(2)">← Voltar</button>
+        <button class="btn-next" id="btnStep3Next" onclick="goToStep4()" disabled>Ver Resumo →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card hidden" id="step4">
+    <div class="card-header">
+      <div class="card-icon">📋</div>
+      <div class="card-header-text">
+        <h2>Resumo da Simulação</h2>
+        <p>Confira as informações selecionadas</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="success-wrap">
+        <div class="success-icon">🎉</div>
+        <h2>Simulação concluída!</h2>
+        <p>Veja abaixo o resumo das suas escolhas.</p>
+        <div class="sending-state" id="sendingState"><div class="spinner"></div> Enviando suas respostas...</div>
+        <div class="error-state" id="errorState">⚠️ <strong>Não foi possível salvar.</strong></div>
+        <div class="saved-badge" id="savedBadge">✅ Respostas salvas no Google Sheets</div>
+        <div class="summary-box" id="summaryBox"></div>
+        <button class="btn-restart" onclick="restart()">↺ Nova Simulação</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ⚠️ Cole aqui a URL do Apps Script do Grupo Caju (nova planilha/implantação).
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxgbSkm1YvlLfsqHEmiNUDBsuoaUoh_AdxE9aHd-Yu12cwO5WLyHjGlaAFh1aiyYEun/exec';
+
+// ══════ DADOS — Fonte: "ANÁLISE PARA FORMULÁRIO - GRUPO CAJU.xlsx" ══════
+// Amil Bronze  → coluna "AMIL BRONZE COPART TOTAL"
+// Bradesco     → coluna "BRADESCO EFETIVO PLUS COM COPARTICIPAÇÃO" (valor final)
+// Unimed       → coluna "SEGUROS UNIMED ESSENCIAL DF COM COPARTICIPAÇÃO"
+const PLANOS = {
+  bronze: {
+    nome: "Amil Bronze", cobertura: "Regional",
+    valores: { "0 a 18":235.62,"19 a 23":319.97,"24 a 28":375.61,"29 a 33":375.61,
+               "34 a 38":375.61,"39 a 43":419.56,"44 a 48":579.41,"49 a 53":691.82,
+               "54 a 58":994.84,"59+":1410.68 }
+  },
+  bradesco: {
+    nome: "Bradesco Efetivo Plus", cobertura: "Nacional",
+    valores: { "0 a 18":314.12,"19 a 23":370.66,"24 a 28":448.50,"29 a 33":538.19,
+               "34 a 38":613.53,"39 a 43":631.94,"44 a 48":769.43,"49 a 53":905.00,
+               "54 a 58":1076.96,"59+":1884.56 }
+  },
+  unimed: {
+    nome: "Seguros Unimed Essencial DF", cobertura: "Regional",
+    valores: { "0 a 18":191.73,"19 a 23":234.67,"24 a 28":392.84,"29 a 33":324.71,
+               "34 a 38":345.86,"39 a 43":401.19,"44 a 48":479.59,"49 a 53":575.18,
+               "54 a 58":682.87,"59+":1150.36 }
+  }
+};
+
+// ══════ COPARTICIPAÇÃO ══════
+const COPART = {
+  bronze: {
+    title: 'Coparticipação — Amil Bronze',
+    color: '#B06A35', bgColor: '#FFF8F3',
+    header: ['Grupo de Procedimentos', 'Valor por Item'],
+    rows: [
+      ['Consultas eletivas e clínicas','R$ 30,00'],['Consultas hospitalares – PS','R$ 80,00'],
+      ['Exames básicos','R$ 20,00'],['Exames especiais','R$ 100,00'],
+      ['Procedimentos básicos','R$ 35,00'],['Procedimentos especiais','R$ 140,00'],
+      ['Fisioterapia','R$ 60,00'],['Fonoaudiologia','R$ 60,00'],
+      ['Nutrição','R$ 60,00'],['Psicoterapia','R$ 60,00'],
+      ['Terapia Ocupacional','R$ 60,00'],['Internação','R$ 180,00'],
+    ],
+    note: '* Valores de coparticipação por procedimento realizado.'
+  },
+  bradesco: {
+    title: 'Coparticipação — Bradesco Efetivo Plus',
+    color: '#C8102E', bgColor: '#FDECEE',
+    header: ['Grupo de Procedimentos', 'Valor por Item'],
+    rows: [
+      ['Consultas eletivas e clínicas','R$ 45,00'],['Consultas hospitalares – PS','R$ 120,00'],
+      ['Exames básicos','R$ 60,00'],['Exames especiais','R$ 160,00'],
+      ['Procedimentos Ambulatoriais','R$ 150,00'],['Procedimentos seriados','R$ 55,00'],
+      ['Internação','R$ 300,00'],
+    ],
+    note: '* Valores de coparticipação por procedimento realizado.'
+  },
+  unimed: {
+    title: 'Coparticipação — Seguros Unimed Essencial DF',
+    color: '#00995D', bgColor: '#E6F7EF',
+    header: ['Grupo de Procedimentos', 'Valor por Item'],
+    rows: [
+      ['Consultas eletivas e clínicas','R$ 28,00'],['Consultas hospitalares – PS','R$ 70,00'],
+      ['Exames básicos','R$ 40,00'],['Exames especiais','R$ 110,00'],
+      ['Terapias','R$ 50,00'],['Internação','R$ 0,00'],
+    ],
+    note: '✅ Principal diferencial: LIMITADOR MENSAL de coparticipação de R$ 300,00.'
+  }
+};
+
+// ══════ REDE CREDENCIADA — Fonte: aba "REDE CREDENCIADA" ══════
+const REDE = [
+  { regiao:"Águas Claras",   hospital:"Águas Claras",                       bronze:true,  bradesco:true,  unimed:false },
+  { regiao:"Asa Norte",      hospital:"Santa Helena",                       bronze:false, bradesco:false, unimed:false },
+  { regiao:"Asa Norte",      hospital:"ManteVida",                          bronze:false, bradesco:true,  unimed:true  },
+  { regiao:"Asa Sul",        hospital:"Hospital do Coração",                bronze:false, bradesco:false, unimed:false },
+  { regiao:"Asa Sul",        hospital:"DF Star",                            bronze:false, bradesco:false, unimed:false },
+  { regiao:"Asa Sul",        hospital:"Santa Luzia",                        bronze:false, bradesco:false, unimed:false },
+  { regiao:"Asa Sul",        hospital:"Alvorada",                           bronze:true,  bradesco:false, unimed:false },
+  { regiao:"Asa Sul",        hospital:"Home",                               bronze:false, bradesco:true,  unimed:false },
+  { regiao:"Asa Sul",        hospital:"Santa Lúcia Sul",                    bronze:false, bradesco:true,  unimed:true  },
+  { regiao:"Asa Sul",        hospital:"Pacini",                             bronze:false, bradesco:false, unimed:false },
+  { regiao:"Asa Sul",        hospital:"HOB",                                bronze:false, bradesco:false, unimed:false },
+  { regiao:"Asa Sul",        hospital:"Hospital PAI",                       bronze:false, bradesco:false, unimed:false },
+  { regiao:"Asa Sul",        hospital:"Sírio Libanês",                      bronze:false, bradesco:false, unimed:false },
+  { regiao:"Ceilândia",      hospital:"Anchieta Ceilândia",                 bronze:false, bradesco:true,  unimed:true  },
+  { regiao:"Ceilândia",      hospital:"Hospital das Clínicas e Fraturas",   bronze:false, bradesco:false, unimed:false },
+  { regiao:"Cruzeiro",       hospital:"São Mateus",                         bronze:false, bradesco:false, unimed:false },
+  { regiao:"Gama",           hospital:"Santa Lúcia Gama",                   bronze:false, bradesco:true,  unimed:true  },
+  { regiao:"Lago Sul",       hospital:"Hospital Brasília",                  bronze:true,  bradesco:true,  unimed:false },
+  { regiao:"Lago Sul",       hospital:"DAHER",                              bronze:false, bradesco:false, unimed:false },
+  { regiao:"Lago Sul",       hospital:"Hospital Urológico",                 bronze:false, bradesco:false, unimed:false },
+  { regiao:"Sudoeste",       hospital:"Maternidade Brasília",               bronze:true,  bradesco:true,  unimed:false },
+  { regiao:"Tag. Norte",     hospital:"Anchieta",                           bronze:false, bradesco:true,  unimed:true  },
+  { regiao:"Tag. Sul",       hospital:"Hospital Mantevida",                 bronze:false, bradesco:false, unimed:false },
+  { regiao:"Tag. Sul",       hospital:"Santa Lúcia Pistão Sul",             bronze:false, bradesco:false, unimed:false },
+  { regiao:"Tag. Sul",       hospital:"Santa Marta",                        bronze:false, bradesco:true,  unimed:false },
+  { regiao:"Todas Unidades", hospital:"Laboratório Sabin",                  bronze:false, bradesco:true,  unimed:true  },
+  { regiao:"Todas Unidades", hospital:"Laboratório Exame",                  bronze:true,  bradesco:false, unimed:false },
+];
+
+const PARENTESCOS = ["Cônjuge / Companheiro(a)","Filho(a)","Enteado(a)","Pai / Mãe","Sogro(a)","Irmão / Irmã","Outros"];
+
+let state = { nome:'', faixa:'', addDeps:null, dependentes:[] };
+let depCount = 0;
+
+const CLR = { bronze:'#B06A35', bradesco:'#C8102E', unimed:'#00995D' };
+
+function fmt(v) { return 'R$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function setStepNav(active) {
+  for (let i=1;i<=4;i++) {
+    const el = document.getElementById('step-nav-'+i);
+    el.classList.remove('active','done');
+    if (i < active) el.classList.add('done');
+    else if (i === active) el.classList.add('active');
+  }
+}
+
+// ══════ STEP 1 → 2 ══════
+function goToStep2() {
+  let ok = true;
+  ['nome','faixa'].forEach(id => {
+    const el = document.getElementById(id);
+    const fg = document.getElementById('fg-'+id);
+    if (!el.value.trim()) { fg.classList.add('has-error'); ok = false; }
+    else fg.classList.remove('has-error');
+  });
+  if (!ok) return;
+  state.nome  = document.getElementById('nome').value.trim();
+  state.faixa = document.getElementById('faixa').value;
+  renderPlans();
+  document.getElementById('step1').classList.add('hidden');
+  document.getElementById('step2').classList.remove('hidden');
+  setStepNav(2);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ══════ RENDER PLANS ══════
+function renderPlans() {
+  document.getElementById('plansTitle').textContent = `Opções para ${state.nome.split(' ')[0]}`;
+  const grid = document.getElementById('plansGrid');
+  grid.innerHTML = '';
+
+  const tiers = [
+    { key:'bronze',   label:'Bronze',       badgeCls:'bronze-badge',   cardCls:'bronze-card',   emoji:'🥉' },
+    { key:'bradesco', label:'Efetivo Plus', badgeCls:'bradesco-badge', cardCls:'bradesco-card', emoji:'🔴' },
+    { key:'unimed',   label:'Essencial DF', badgeCls:'unimed-badge',   cardCls:'unimed-card',   emoji:'🟢' },
+  ];
+
+  tiers.forEach(({key,label,badgeCls,cardCls,emoji}) => {
+    const plano = PLANOS[key];
+    const valor = plano.valores[state.faixa];
+    const div = document.createElement('div');
+    div.className = `plan-card ${cardCls}`;
+    div.id = `plan-${key}`;
+    div.innerHTML = `
+      <div class="plan-tier-badge ${badgeCls}">${emoji} ${label}</div>
+      <h4>${plano.nome}</h4>
+      <div class="plan-price">${fmt(valor)}</div>
+      <div class="plan-price-label">/ mês (valor cheio · titular)</div>
+      <div class="plan-coverage">🌍 Cobertura ${plano.cobertura}</div>
+    `;
+    grid.appendChild(div);
+  });
+
+  const regioes = [...new Set(REDE.map(r=>r.regiao))].sort();
+  const sel = document.getElementById('filtroRegiao');
+  sel.innerHTML = '<option value="">Todas as regiões</option>';
+  regioes.forEach(r => { const o = document.createElement('option'); o.value=r; o.textContent=r; sel.appendChild(o); });
+  document.getElementById('redeSection').classList.remove('hidden');
+  renderRede();
+  renderAllCopart();
+  document.getElementById('btnStep2Next').disabled = false;
+}
+
+// Mostra a coparticipação das 3 opções empilhadas
+function renderAllCopart() {
+  const box = document.getElementById('copartAuto');
+  box.style.display = 'block';
+  box.style.border = '1.5px solid var(--border)';
+  box.innerHTML =
+    `<div style="padding:12px 16px;background:var(--blue-pale);color:var(--blue);font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;">📋 Coparticipação — valor por procedimento utilizado</div>` +
+    Object.keys(COPART).map(k => {
+      const d = COPART[k];
+      const heads = d.header.map(h=>`<th style="background:${d.color};padding:9px 14px;color:#fff;text-align:left;">${h}</th>`).join('');
+      const rows  = d.rows.map(([p,v])=>`<tr><td style="padding:8px 14px;">${p}</td><td style="padding:8px 14px;text-align:right;font-weight:600;color:${d.color};">${v}</td></tr>`).join('');
+      return `
+        <div style="border-top:1px solid var(--border);">
+          <div style="padding:11px 16px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;color:${d.color};background:${d.bgColor};">${d.title}</div>
+          <div class="rede-table-wrap"><table><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table></div>
+          <div style="padding:10px 14px;background:${d.bgColor};color:#666;font-size:12px;font-style:italic;border-top:1px solid #EEF2FA;">${d.note}</div>
+        </div>`;
+    }).join('');
+}
+
+// ══════ REDE ══════
+function toggleRede() {
+  const c = document.getElementById('redeContent');
+  const a = document.getElementById('redeArrow');
+  const open = c.style.display === 'block';
+  c.style.display = open ? 'none' : 'block';
+  a.style.transform = open ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+function renderRede() {
+  const filtro = document.getElementById('filtroRegiao').value;
+  const tbody  = document.getElementById('redeTbody');
+  let rows = filtro ? REDE.filter(r=>r.regiao===filtro) : REDE;
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px;color:#aaa;font-style:italic;">Nenhum hospital encontrado.</td></tr>`;
+    return;
+  }
+  const yes = c => `<span style="color:${c};font-size:16px;">✔</span>`;
+  const no  = `<span class="check-no">—</span>`;
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.hospital}</td>
+      <td class="center">${r.bronze   ? yes(CLR.bronze)   : no}</td>
+      <td class="center">${r.bradesco ? yes(CLR.bradesco) : no}</td>
+      <td class="center">${r.unimed   ? yes(CLR.unimed)   : no}</td>
+    </tr>
+  `).join('');
+}
+
+// ══════ STEP 2 → 3 ══════
+function goToStep3() {
+  document.getElementById('step2').classList.add('hidden');
+  document.getElementById('step3').classList.remove('hidden');
+  setStepNav(3);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ══════ DEPENDENTES ══════
+function setDepChoice(val) {
+  state.addDeps = val;
+  document.getElementById('depYes').classList.toggle('active', val);
+  document.getElementById('depNo').classList.toggle('active', !val);
+  document.getElementById('depSection').classList.toggle('hidden', !val);
+  document.getElementById('btnStep3Next').disabled = false;
+  if (!val) { state.dependentes=[]; document.getElementById('dependentsList').innerHTML=''; depCount=0; }
+  else if (state.dependentes.length === 0) addDependent();
+}
+
+function addDependent() {
+  depCount++;
+  const id = depCount;
+  state.dependentes.push({id, nome:'', parentesco:'', faixa:''});
+
+  const parentOpts = PARENTESCOS.map(p=>`<option value="${p}">${p}</option>`).join('');
+  const faixaOpts  = Object.keys(PLANOS.bronze.valores).map(f=>`<option value="${f}">${f} anos</option>`).join('');
+
+  const item = document.createElement('div');
+  item.className = 'dependent-item';
+  item.id = `dep-item-${id}`;
+  item.innerHTML = `
+    <h5>
+      <span>Dependente ${id}</span>
+      <button class="btn-remove" onclick="removeDependent(${id})">Remover</button>
+    </h5>
+    <div class="dep-grid-2">
+      <div class="field-group">
+        <label>Nome do dependente</label>
+        <input type="text" id="dep-nome-${id}" placeholder="Nome completo" oninput="updateDepNome(${id})"/>
+      </div>
+      <div class="field-group">
+        <label>Grau de Parentesco</label>
+        <select id="dep-par-${id}" onchange="updateDep(${id})">
+          <option value="">Selecione</option>${parentOpts}
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="field-group">
+        <label>Faixa Etária do Dependente</label>
+        <select id="dep-faixa-${id}" onchange="updateDepPrices(${id})">
+          <option value="">Selecione para ver os valores</option>${faixaOpts}
+        </select>
+      </div>
+    </div>
+    <div class="dep-price-display hidden" id="dep-prices-${id}" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-light);">Valor mensal do dependente — 3 opções</div>
+      <div id="dep-vals-${id}" style="display:grid;grid-template-columns:1fr;gap:6px;"></div>
+    </div>
+  `;
+  document.getElementById('dependentsList').appendChild(item);
+}
+
+function updateDepNome(id) { const d=state.dependentes.find(d=>d.id===id); if(d) d.nome=document.getElementById(`dep-nome-${id}`).value; }
+function updateDep(id)     { const d=state.dependentes.find(d=>d.id===id); if(d) d.parentesco=document.getElementById(`dep-par-${id}`).value; }
+
+function updateDepPrices(id) {
+  const faixa = document.getElementById(`dep-faixa-${id}`).value;
+  const dep   = state.dependentes.find(d=>d.id===id);
+  if (dep) dep.faixa = faixa;
+  const box = document.getElementById(`dep-prices-${id}`);
+  if (!faixa) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  document.getElementById(`dep-vals-${id}`).innerHTML = Object.keys(PLANOS).map(k => {
+    const p = PLANOS[k];
+    return `<div style="display:flex;justify-content:space-between;align-items:center;background:#F7F9FD;border-radius:8px;padding:8px 12px;">
+      <span style="font-size:13px;color:var(--text-mid);font-weight:600;">${p.nome}</span>
+      <span style="font-family:'Nunito',sans-serif;font-weight:800;font-size:16px;color:${CLR[k]};">${fmt(p.valores[faixa])}</span>
+    </div>`;
+  }).join('');
+}
+
+function removeDependent(id) {
+  state.dependentes = state.dependentes.filter(d=>d.id!==id);
+  const el = document.getElementById(`dep-item-${id}`);
+  if (el) el.remove();
+}
+
+// ══════ STEP 3 → 4 ══════
+function goToStep4() {
+  renderSummary();
+  document.getElementById('step3').classList.add('hidden');
+  document.getElementById('step4').classList.remove('hidden');
+  setStepNav(4);
+  window.scrollTo({top:0,behavior:'smooth'});
+  sendToSheets();
+}
+
+// ══════ SUMMARY ══════
+function renderSummary() {
+  const box = document.getElementById('summaryBox');
+  const planKeys = Object.keys(PLANOS); // bronze, bradesco, unimed
+
+  const pessoas = [{ nome:'Titular — '+state.nome.split(' ')[0], faixa:state.faixa, tag:'Titular' }];
+  if (state.addDeps) {
+    state.dependentes.forEach((d,i) => {
+      const nomeEl = document.getElementById(`dep-nome-${d.id}`);
+      const nome   = (nomeEl&&nomeEl.value.trim()) ? nomeEl.value.trim() : `Dependente ${i+1}`;
+      pessoas.push({ nome, faixa:d.faixa, tag:d.parentesco||'Dependente' });
+    });
+  }
+
+  const totals = {}; planKeys.forEach(k => totals[k]=0);
+  const bodyRows = pessoas.map(pe => {
+    const cells = planKeys.map(k => {
+      const v = pe.faixa ? PLANOS[k].valores[pe.faixa] : 0;
+      totals[k] += v;
+      return `<td style="text-align:right;padding:10px 12px;font-family:'Nunito',sans-serif;font-weight:700;color:${CLR[k]};">${pe.faixa?fmt(v):'—'}</td>`;
+    }).join('');
+    return `<tr style="border-bottom:1px solid #EEF2FA;">
+      <td style="padding:10px 12px;">
+        <div style="font-weight:700;color:var(--text-dark);font-size:13px;">${pe.nome}</div>
+        <div style="font-size:11px;color:var(--text-light);">${pe.tag}${pe.faixa?' · '+pe.faixa+' anos':''}</div>
+      </td>${cells}</tr>`;
+  }).join('');
+
+  const headCells = [
+    {k:'bronze',   n:'Amil<br><small style="font-weight:400;opacity:.8">Bronze</small>'},
+    {k:'bradesco', n:'Bradesco<br><small style="font-weight:400;opacity:.8">Efetivo Plus</small>'},
+    {k:'unimed',   n:'Unimed<br><small style="font-weight:400;opacity:.8">Essencial DF</small>'},
+  ].map(h => `<th style="text-align:right;padding:10px 12px;background:${CLR[h.k]};color:#fff;font-family:'Nunito',sans-serif;font-size:12px;">${h.n}</th>`).join('');
+
+  const totalCells = planKeys.map(k => `<td style="text-align:right;padding:12px;font-family:'Nunito',sans-serif;font-weight:900;font-size:16px;color:${CLR[k]};">${fmt(totals[k])}</td>`).join('');
+
+  box.innerHTML = `
+    <h4>📋 Sua Simulação — compare as 3 opções</h4>
+    <div class="summary-row"><span class="s-label">Nome</span><span class="s-value">${state.nome}</span></div>
+    <div class="summary-row"><span class="s-label">Faixa etária (titular)</span><span class="s-value">${state.faixa} anos</span></div>
+    <div class="summary-row"><span class="s-label">Dependentes</span><span class="s-value">${state.addDeps&&state.dependentes.length?state.dependentes.length:'Nenhum'}</span></div>
+    <div class="rede-table-wrap" style="margin-top:14px;border:1px solid var(--border);border-radius:12px;overflow:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead><tr><th style="text-align:left;padding:10px 12px;background:var(--blue-dark);color:#fff;font-family:'Nunito',sans-serif;font-size:12px;">Pessoa</th>${headCells}</tr></thead>
+        <tbody>${bodyRows}</tbody>
+        <tfoot><tr style="border-top:2px solid var(--border);background:#F7F9FD;">
+          <td style="padding:12px;font-family:'Nunito',sans-serif;font-weight:900;color:var(--text-dark);">💰 Total / mês</td>${totalCells}
+        </tr></tfoot>
+      </table>
+    </div>
+    <p style="font-size:11px;color:var(--text-light);margin-top:10px;font-style:italic;">Valores cheios por mês. A coparticipação é cobrada à parte, por procedimento utilizado.</p>
+  `;
+}
+
+// ══════ GOOGLE SHEETS ══════
+async function sendToSheets() {
+  if (!SCRIPT_URL || SCRIPT_URL === 'COLE_AQUI_A_URL_DO_APPS_SCRIPT') return;
+  document.getElementById('sendingState').classList.add('show');
+  const deps = (state.addDeps ? state.dependentes : []).map((d,i) => {
+    const nomeEl = document.getElementById(`dep-nome-${d.id}`);
+    const nome   = (nomeEl&&nomeEl.value.trim()) ? nomeEl.value.trim() : `Dependente ${i+1}`;
+    return `${nome} | ${d.parentesco||'—'} | ${d.faixa||'—'} anos`;
+  }).join(' // ') || 'Nenhum';
+  const totals = {};
+  Object.keys(PLANOS).forEach(k => {
+    let t = PLANOS[k].valores[state.faixa] || 0;
+    if (state.addDeps) state.dependentes.forEach(d => { if (d.faixa) t += PLANOS[k].valores[d.faixa]; });
+    totals[k] = t;
+  });
+  const payload = {
+    nome: state.nome,
+    faixa: state.faixa,
+    dependentes: deps,
+    numDependentes: state.addDeps ? state.dependentes.length : 0,
+    plano: 'Comparativo (3 opções)',
+    valorAmilBronze:  fmt(totals.bronze),
+    valorBradesco:    fmt(totals.bradesco),
+    valorUnimed:      fmt(totals.unimed),
+    totalMensal: `Amil Bronze ${fmt(totals.bronze)} | Bradesco ${fmt(totals.bradesco)} | Unimed ${fmt(totals.unimed)}`
+  };
+  try {
+    const form = new FormData();
+    form.append('data', JSON.stringify(payload));
+    await fetch(SCRIPT_URL, { method:'POST', mode:'no-cors', body: form });
+    document.getElementById('sendingState').classList.remove('show');
+    document.getElementById('savedBadge').classList.add('show');
+  } catch(err) {
+    document.getElementById('sendingState').classList.remove('show');
+    document.getElementById('errorState').classList.add('show');
+  }
+}
+
+// ══════ NAVIGATION ══════
+function goBack(to) {
+  document.getElementById('step'+(to+1)).classList.add('hidden');
+  document.getElementById('step'+to).classList.remove('hidden');
+  setStepNav(to);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function restart() {
+  state = {nome:'',faixa:'',addDeps:null,dependentes:[]};
+  depCount = 0;
+  document.getElementById('nome').value = '';
+  document.getElementById('faixa').value = '';
+  document.getElementById('dependentsList').innerHTML = '';
+  document.getElementById('depYes').classList.remove('active');
+  document.getElementById('depNo').classList.remove('active');
+  document.getElementById('depSection').classList.add('hidden');
+  document.getElementById('btnStep3Next').disabled = true;
+  document.getElementById('btnStep2Next').disabled = true;
+  document.getElementById('redeSection').classList.add('hidden');
+  document.getElementById('redeContent').style.display = 'none';
+  document.getElementById('copartAuto').style.display = 'none';
+  document.getElementById('redeArrow').style.transform = 'rotate(0deg)';
+  document.getElementById('step4').classList.add('hidden');
+  document.getElementById('step1').classList.remove('hidden');
+  setStepNav(1);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
