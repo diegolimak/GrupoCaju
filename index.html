@@ -135,6 +135,7 @@
 
   /* DEPENDENTES */
   .dep-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .int-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .choice-btn { padding: 18px; border: 2px solid var(--border); border-radius: 14px; cursor: pointer; text-align: center; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; color: var(--text-mid); background: #FAFBFE; transition: all 0.2s; }
   .choice-btn:hover { border-color: var(--blue); color: var(--blue); }
   .choice-btn.active { border-color: var(--blue); background: var(--blue-pale); color: var(--blue); }
@@ -195,6 +196,7 @@
     .plans-grid { grid-template-columns: 1fr; }
     .dep-grid-2 { grid-template-columns: 1fr; }
     .dep-choice { grid-template-columns: 1fr 1fr; }
+    .int-choice { grid-template-columns: 1fr; }
     .step-item { min-width: 64px; }
     .step-label { font-size: 10px; }
   }
@@ -326,14 +328,14 @@
       <div id="interesseSection" style="margin-top:26px;">
         <div style="font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;color:var(--text-dark);margin-bottom:6px;">Tem interesse em um desses planos? 💙</div>
         <p style="font-size:13px;color:var(--text-mid);margin-bottom:14px;line-height:1.5;">Um plano de saúde garante atendimento quando você mais precisa, com mais tranquilidade para você e sua família. Podemos te ajudar a escolher o ideal.</p>
-        <div class="dep-choice" style="margin-bottom:0;">
-          <div class="choice-btn" id="intYes" onclick="setInteresse(true)">
+        <div class="int-choice">
+          <div class="choice-btn" id="int-sim" onclick="setInteresse('Sim')">
             <div class="choice-icon">✅</div>
             Sim, tenho interesse
           </div>
-          <div class="choice-btn" id="intNo" onclick="setInteresse(false)">
-            <div class="choice-icon">💭</div>
-            Ainda vou pensar
+          <div class="choice-btn" id="int-nao" onclick="setInteresse('Não')">
+            <div class="choice-icon">❌</div>
+            Não tenho interesse
           </div>
         </div>
       </div>
@@ -576,33 +578,22 @@ function renderPlans() {
   renderAllCopart();
   // reseta a pergunta de interesse a cada nova simulação
   state.interesse = null;
-  document.getElementById('intYes').classList.remove('active');
-  document.getElementById('intNo').classList.remove('active');
-  const btn2 = document.getElementById('btnStep2Next');
-  btn2.disabled = true;
-  btn2.textContent = 'Continuar →';
+  ['int-sim','int-nao'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('btnStep2Next').disabled = true;
 }
 
 // ══════ INTERESSE ══════
 function setInteresse(val) {
   state.interesse = val;
-  document.getElementById('intYes').classList.toggle('active', val);
-  document.getElementById('intNo').classList.toggle('active', !val);
-  const btn = document.getElementById('btnStep2Next');
-  btn.disabled = false;
-  btn.textContent = val ? 'Continuar →' : 'Ver Resumo →';
+  document.getElementById('int-sim').classList.toggle('active', val === 'Sim');
+  document.getElementById('int-nao').classList.toggle('active', val === 'Não');
+  document.getElementById('btnStep2Next').disabled = false;
 }
 
 function goFromStep2() {
-  if (state.interesse === null) return;
-  if (state.interesse === false) {
-    // sem interesse — pula dependentes e vai direto ao resumo
-    state.addDeps = false;
-    state.dependentes = [];
-    goToStep4();
-  } else {
-    goToStep3();
-  }
+  if (!state.interesse) return;
+  // qualquer resposta (Sim, Não ou Vou pensar) segue para os dependentes
+  goToStep3();
 }
 
 // Mostra a coparticipação das 3 opções empilhadas
@@ -793,7 +784,7 @@ function renderSummary() {
     <h4>📋 Sua Simulação — compare as 3 opções</h4>
     <div class="summary-row"><span class="s-label">Nome</span><span class="s-value">${state.nome}</span></div>
     <div class="summary-row"><span class="s-label">Faixa etária (titular)</span><span class="s-value">${state.faixa} anos</span></div>
-    <div class="summary-row"><span class="s-label">Interesse</span><span class="s-value">${state.interesse ? '✅ Tem interesse' : '🤔 Sem interesse no momento'}</span></div>
+    <div class="summary-row"><span class="s-label">Interesse</span><span class="s-value">${state.interesse || '—'}</span></div>
     <div class="summary-row"><span class="s-label">Dependentes</span><span class="s-value">${state.addDeps&&state.dependentes.length?state.dependentes.length:'Nenhum'}</span></div>
     <div class="rede-table-wrap" style="margin-top:14px;border:1px solid var(--border);border-radius:12px;overflow:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
@@ -826,7 +817,7 @@ async function sendToSheets() {
   const payload = {
     nome: state.nome,
     faixa: state.faixa,
-    interesse: state.interesse ? 'Sim' : 'Não',
+    interesse: state.interesse || '',
     dependentes: deps,
     numDependentes: state.addDeps ? state.dependentes.length : 0,
     plano: 'Comparativo (3 opções)',
@@ -860,9 +851,7 @@ function restart() {
   depCount = 0;
   document.getElementById('nome').value = '';
   document.getElementById('faixa').value = '';
-  document.getElementById('intYes').classList.remove('active');
-  document.getElementById('intNo').classList.remove('active');
-  document.getElementById('btnStep2Next').textContent = 'Continuar →';
+  ['int-sim','int-nao'].forEach(id => document.getElementById(id).classList.remove('active'));
   document.getElementById('dependentsList').innerHTML = '';
   document.getElementById('depYes').classList.remove('active');
   document.getElementById('depNo').classList.remove('active');
