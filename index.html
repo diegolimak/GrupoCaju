@@ -322,9 +322,25 @@
       <!-- COPARTICIPAÇÃO AUTO -->
       <div class="copart-auto" id="copartAuto" style="margin-top:20px;border-radius:14px;overflow:hidden;display:none;"></div>
 
+      <!-- INTERESSE -->
+      <div id="interesseSection" style="margin-top:26px;">
+        <div style="font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;color:var(--text-dark);margin-bottom:6px;">Tem interesse em um desses planos? 💙</div>
+        <p style="font-size:13px;color:var(--text-mid);margin-bottom:14px;line-height:1.5;">Um plano de saúde garante atendimento quando você mais precisa, com mais tranquilidade para você e sua família. Podemos te ajudar a escolher o ideal.</p>
+        <div class="dep-choice" style="margin-bottom:0;">
+          <div class="choice-btn" id="intYes" onclick="setInteresse(true)">
+            <div class="choice-icon">✅</div>
+            Sim, tenho interesse
+          </div>
+          <div class="choice-btn" id="intNo" onclick="setInteresse(false)">
+            <div class="choice-icon">💭</div>
+            Ainda vou pensar
+          </div>
+        </div>
+      </div>
+
       <div class="btn-row">
         <button class="btn-back" onclick="goBack(1)">← Voltar</button>
-        <button class="btn-next" id="btnStep2Next" onclick="goToStep3()" disabled>Continuar →</button>
+        <button class="btn-next" id="btnStep2Next" onclick="goFromStep2()" disabled>Continuar →</button>
       </div>
     </div>
   </div>
@@ -488,7 +504,7 @@ const REDE = [
 
 const PARENTESCOS = ["Cônjuge / Companheiro(a)","Filho(a)","Enteado(a)","Pai / Mãe","Sogro(a)","Irmão / Irmã","Outros"];
 
-let state = { nome:'', faixa:'', addDeps:null, dependentes:[] };
+let state = { nome:'', faixa:'', interesse:null, addDeps:null, dependentes:[] };
 let depCount = 0;
 
 const CLR = { bronze:'#B06A35', bradesco:'#C8102E', unimed:'#00995D' };
@@ -558,7 +574,35 @@ function renderPlans() {
   document.getElementById('redeSection').classList.remove('hidden');
   renderRede();
   renderAllCopart();
-  document.getElementById('btnStep2Next').disabled = false;
+  // reseta a pergunta de interesse a cada nova simulação
+  state.interesse = null;
+  document.getElementById('intYes').classList.remove('active');
+  document.getElementById('intNo').classList.remove('active');
+  const btn2 = document.getElementById('btnStep2Next');
+  btn2.disabled = true;
+  btn2.textContent = 'Continuar →';
+}
+
+// ══════ INTERESSE ══════
+function setInteresse(val) {
+  state.interesse = val;
+  document.getElementById('intYes').classList.toggle('active', val);
+  document.getElementById('intNo').classList.toggle('active', !val);
+  const btn = document.getElementById('btnStep2Next');
+  btn.disabled = false;
+  btn.textContent = val ? 'Continuar →' : 'Ver Resumo →';
+}
+
+function goFromStep2() {
+  if (state.interesse === null) return;
+  if (state.interesse === false) {
+    // sem interesse — pula dependentes e vai direto ao resumo
+    state.addDeps = false;
+    state.dependentes = [];
+    goToStep4();
+  } else {
+    goToStep3();
+  }
 }
 
 // Mostra a coparticipação das 3 opções empilhadas
@@ -701,6 +745,7 @@ function removeDependent(id) {
 // ══════ STEP 3 → 4 ══════
 function goToStep4() {
   renderSummary();
+  document.getElementById('step2').classList.add('hidden');
   document.getElementById('step3').classList.add('hidden');
   document.getElementById('step4').classList.remove('hidden');
   setStepNav(4);
@@ -748,6 +793,7 @@ function renderSummary() {
     <h4>📋 Sua Simulação — compare as 3 opções</h4>
     <div class="summary-row"><span class="s-label">Nome</span><span class="s-value">${state.nome}</span></div>
     <div class="summary-row"><span class="s-label">Faixa etária (titular)</span><span class="s-value">${state.faixa} anos</span></div>
+    <div class="summary-row"><span class="s-label">Interesse</span><span class="s-value">${state.interesse ? '✅ Tem interesse' : '🤔 Sem interesse no momento'}</span></div>
     <div class="summary-row"><span class="s-label">Dependentes</span><span class="s-value">${state.addDeps&&state.dependentes.length?state.dependentes.length:'Nenhum'}</span></div>
     <div class="rede-table-wrap" style="margin-top:14px;border:1px solid var(--border);border-radius:12px;overflow:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
@@ -780,6 +826,7 @@ async function sendToSheets() {
   const payload = {
     nome: state.nome,
     faixa: state.faixa,
+    interesse: state.interesse ? 'Sim' : 'Não',
     dependentes: deps,
     numDependentes: state.addDeps ? state.dependentes.length : 0,
     plano: 'Comparativo (3 opções)',
@@ -809,10 +856,13 @@ function goBack(to) {
 }
 
 function restart() {
-  state = {nome:'',faixa:'',addDeps:null,dependentes:[]};
+  state = {nome:'',faixa:'',interesse:null,addDeps:null,dependentes:[]};
   depCount = 0;
   document.getElementById('nome').value = '';
   document.getElementById('faixa').value = '';
+  document.getElementById('intYes').classList.remove('active');
+  document.getElementById('intNo').classList.remove('active');
+  document.getElementById('btnStep2Next').textContent = 'Continuar →';
   document.getElementById('dependentsList').innerHTML = '';
   document.getElementById('depYes').classList.remove('active');
   document.getElementById('depNo').classList.remove('active');
